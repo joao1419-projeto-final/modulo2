@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+
+  # ============================
+  # MYSQL - BANCO DO MÓDULO 2
+  # ============================
+  mysql:
+    image: mysql:8.0
+    container_name: modulo2-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: Root@1234Secure
+      MYSQL_DATABASE: modulo2db
+      MYSQL_USER: user
+      MYSQL_PASSWORD: pass123
+    ports:
+      - "3308:3306"   # Porta EXTERNA 3308 -> interna 3306
+    volumes:
+      - modulo2_mysql_data:/var/lib/mysql
+    networks:
+      - modulo2-network
+    restart: unless-stopped
+
+  # ============================
+  # API DE LOGIN - MÓDULO 2
+  # ============================
+  modulo2-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: modulo2-login
+    depends_on:
+      mysql:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/modulo2db
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: pass123
+      SERVER_PORT: 8081
+    ports:
+      - "8081:8081"  # Pode retirar depois quando usar o Gateway
+    networks:
+      - modulo2-network
+    restart: unless-stopped
+
+networks:
+  modulo2-network:
+    driver: bridge
+
+volumes:
+  modulo2_mysql_data:
