@@ -63,7 +63,7 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- JWT (JJwt 0.11.5) -->
+        <!-- JWT -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
@@ -84,10 +84,18 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Graylog GELF appender -->
+        <dependency>
+            <groupId>de.siegmar</groupId>
+            <artifactId>logback-gelf</artifactId>
+            <version>4.0.2</version>
+        </dependency>
+
     </dependencies>
 
     <build>
         <plugins>
+
             <!-- Plugin do Spring Boot -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
@@ -107,6 +115,7 @@
                     </annotationProcessorPaths>
                 </configuration>
             </plugin>
+
         </plugins>
     </build>
 
