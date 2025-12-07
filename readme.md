@@ -74,11 +74,7 @@ docker compose down -v --remove-orphans
 
 # Rebuildar só o que mudou
 ```
-
-
 docker compose up --build -d
-Tecnologias
-
 
 ```
 
