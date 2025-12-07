@@ -19,7 +19,7 @@ Usuário padrão (criado automaticamente):
 ```
 
 
-git clone https://github.com/joao1419/modulo-2
+git clone https://github.com/joao1419/modulo2
 cd modulo2
 
 
