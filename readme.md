@@ -1,105 +1,56 @@
-# Módulo 2 – Serviço de Autenticação (Login)
+# Módulo 2 – Login & Autenticação (JWT)
 
-Este módulo é responsável por:
 
-- Gerenciar autenticação de usuários
-- Gerar tokens JWT
-- Enviar logs para o Graylog
 
-O serviço roda na porta **8082** e utiliza:
-
-- **MySQL** (`appdb`)  
-- **Graylog** (centralização de logs)  
-- **Opensearch** (engine do Graylog)  
-
----
-
-## 🚀 Como subir o módulo 
-
-Com o Docker instalado, na pasta raiz, execute:
-
+Sistema completo de autenticação com Spring Boot 3, Spring Security, JWT e MySQL 8.  
+Usuário admin criado automaticamente na primeira inicialização.
+Usuário padrão (criado automaticamente):
+→ username: admin
+→ password: 123456
+text### Portas expostas
 ```
-docker compose up -d --build
-Aguarde até que todos os containers estejam saudáveis.
-
-Verifique:
-docker ps
-
-Após o MySQL subir, execute:
-
-
-docker exec -it mysql mysql -u root -p
-Senha:
-Root@1234Secure
-
-Depois execute os comandos SQL:
-sql
-USE appdb; 
-INSERT INTO pessoa (nome, password, role, ativo)
-VALUES (
-    'admin',
-    '$2a$10$6zjF7Vh8uG3J2ExkEo5EIOkJ6.U9D5X4CqvYwP.7J6QOeI3cg7nGm', 
-    'ROLE_ADMIN',
-    true
-);
-A senha desse hash é: admin123
-
-Pronto! Agora você consegue autenticar no Postman.
-
-📡 Endpoints Disponíveis
-🔐 POST http://localhost:8080/api/modulo2/auth/login
-Autentica um usuário existente e retorna um token JWT.
-
-Exemplo (JSON):
-
-json
-{
-  "username": "admin",
-  "password": "admin123"
-}
-Retorno esperado:
-
-json
-{
-  "token": "xxxxxxxx.yyyyyyyyy.zzzzzzzzz"
-}
-👤 GET /auth/me
-Retorna os dados do usuário logado.
-
-Headers:
-
-Copiar código
-Authorization: Bearer SEU_TOKEN_AQUI
-Exemplo de retorno:
-
-json
-
-{
-  "id": 1,
-  "username": "admin",
-  "role": "ROLE_ADMIN",
-  "ativo": true
-}
-🧪 GET /auth/test
-Endpoint protegido apenas para verificar se o JWT está funcionando.
-
-
-🗄️ Banco de Dados – Estrutura da Tabela
-Tabela usuarios:
-```
-Campo	Tipo	Descrição
-id	bigint	PK autoincrement
-username	string	único
-password	string	hash bcrypt
-role	string	ex: ROLE_USER / ROLE_ADMIN
-ativo	boolean	indica se o usuário está ativo
-
+| Módulo 2 (direto)  8082        http://localhost:8082     
+| API Gateway        8090        http://localhost:8090     
+| MySQL              3308        (acesso interno)       
 ```
 
-# Observações importantes
+### Como subir tudo (1 único comando)
 
-Não há endpoint de registro; usuários devem ser criados diretamente no banco.
+```
+git clone seu-repo-aqui.git
+cd modulo2
 
-Logs do módulo são enviados automaticamente para o Graylog (modulo2-graylog).
+# Sobe MySQL + Módulo 2 + Gateway
+docker compose up --build -d
+Em até 90 segundos tudo estará no ar e o usuário admin já criado.
+Testar login
+Bash# Pelo Gateway (produção)
+ POST http://localhost:8090/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"123456"}'
 
-Serviço integrado com o MySQL central (appdb) usado pelos módulos 1 e 2.
+# Direto no módulo (debug)
+ POST http://localhost:8082/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"123456"}'
+
+Comandos úteis
+Bash# Ver logs ao vivo
+docker compose logs -f modulo2-app
+docker compose logs -f api-gateway
+
+```
+# Derrubar tudo e limpar o banco (teste do zero)
+docker compose down -v --remove-orphans
+
+# Rebuildar só o que mudou
+docker compose up --build -d
+Tecnologias
+
+Java 17
+Spring Boot 3.2.5
+Spring Security + JWT
+Spring Data JPA + Hibernate
+MySQL 8.0
+Spring Cloud Gateway
+Docker + Docker Compose
