@@ -1,94 +1,61 @@
-version: "3.9"
-
 services:
-  modulo2-mysql:
+  mysql-login:
     image: mysql:8.0
-    container_name: modulo2-mysql
+    container_name: mysql-login
     environment:
       MYSQL_ROOT_PASSWORD: Root@1234Secure
-      MYSQL_DATABASE: modulodb
-      MYSQL_USER: user
-      MYSQL_PASSWORD: pass123
+      MYSQL_DATABASE: login
+      MYSQL_USER: loginuser
+      MYSQL_PASSWORD: Login@123
     ports:
-      - "3307:3306"
-    volumes:
-      - mysql_data:/var/lib/mysql
-    networks:
-      - backend-network
-    restart: unless-stopped
+      - "3308:3306"
+    command: --default-authentication-plugin=mysql_native_password
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -pRoot@1234Secure || exit 1"]
       interval: 5s
       timeout: 5s
-      retries: 10
-
-  modulo2-opensearch:
-    image: opensearchproject/opensearch:2.11.1
-    container_name: modulo2-opensearch
-    environment:
-      - discovery.type=single-node
-      - "DISABLE_SECURITY_PLUGIN=true"
-      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
-    ports:
-      - "9201:9200"
+      retries: 60
+      start_period: 30s
     volumes:
-      - opensearch_data:/usr/share/opensearch/data
+      - mysql-data:/var/lib/mysql
     networks:
       - backend-network
-    restart: unless-stopped
-
-  modulo2-graylog-mongo:
-    image: mongo:6.0
-    container_name: modulo2-graylog-mongo
-    networks:
-      - backend-network
-    volumes:
-      - mongo_data:/data/db
-    restart: unless-stopped
-
-  modulo2-graylog:
-    image: graylog/graylog:6.1
-    container_name: modulo2-graylog
-    depends_on:
-      modulo2-graylog-mongo:
-        condition: service_started
-      modulo2-opensearch:
-        condition: service_started
-    environment:
-      GRAYLOG_PASSWORD_SECRET: "longpasswordsecret"
-      GRAYLOG_ROOT_PASSWORD_SHA2: "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918" # 'admin'
-      GRAYLOG_HTTP_EXTERNAL_URI: "http://localhost:9001/"
-    ports:
-      - "9001:9000"
-      - "12202:12201/udp"
-    networks:
-      - backend-network
-    restart: unless-stopped
 
   modulo2-app:
     build:
-      context: .
+      context: ./modulo2login
       dockerfile: Dockerfile
     container_name: modulo2-app
-    depends_on:
-      modulo2-mysql:
-        condition: service_healthy
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://modulo2-mysql:3306/modulodb?useSSL=false&allowPublicKeyRetrieval=true
-      SPRING_DATASOURCE_USERNAME: user
-      SPRING_DATASOURCE_PASSWORD: pass123
-      SERVER_PORT: 8082
-      GRAYLOG_HOST: modulo2-graylog
-      GRAYLOG_PORT: 12201
-
-      JWT_SECRET: "segredomuitoSecretogigantescomuitosecretoextremamentesecretocêtamaluco><Q;"
-
     ports:
-      - "8082:8082"
+      - "8082:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-login:3306/login?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&enabledTLSProtocols=TLSv1.2
+      SPRING_DATASOURCE_USERNAME: loginuser
+      SPRING_DATASOURCE_PASSWORD: Login@123
+      SPRING_DATASOURCE_HIKARI_INITIALIZATION-FAIL-TIMEOUT: -1          # nunca desiste
+      SPRING_DATASOURCE_HIKARI_CONNECTION-TIMEOUT: 60000               # 60s para conectar
+      SPRING_DATASOURCE_HIKARI_MAXIMUM-POOL-SIZE: 10
+      SPRING_JPA_HIBERNATE_DDL-AUTO: update
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.MySQL8Dialect
+      SPRING_JPA_SHOW-SQL: "true"
+      LOGGING_LEVEL_ORG_HIBERNATE_SQL: DEBUG
+      LOGGING_LEVEL_ORG_HIBERNATE_TYPE_DESCRIPTOR_SQL_BASICBINDER: TRACE
+    depends_on:
+      mysql-login:
+        condition: service_healthy
+    networks:
+      - backend-network
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: ./modulo-gateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    ports:
+      - "8090:8080"
+    depends_on:
+      - modulo2-app
     networks:
       - backend-network
     restart: unless-stopped
@@ -98,6 +65,4 @@ networks:
     driver: bridge
 
 volumes:
-  mysql_data:
-  opensearch_data:
-  mongo_data:
+  mysql-data:

@@ -1,0 +1,30 @@
+server:
+  port: 8080
+
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: login_route
+          uri: http://modulo2-app:8080          # porta interna do container!
+          predicates:
+            - Path=/login/**
+          filters:
+            - StripPrefix=0
+
+        # opcional: se quiser que TODO o resto também passe pelo modulo2
+        - id: catch_all
+          uri: http://modulo2-app:8080
+          predicates:
+            - Path=/**
+
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+
+logging:
+  level:
+    org.springframework.cloud.gateway: TRACE

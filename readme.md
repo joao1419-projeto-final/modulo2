@@ -14,7 +14,7 @@ O serviço roda na porta **8082** e utiliza:
 
 ---
 
-## 🚀 Como subir o módulo (unificado)
+## 🚀 Como subir o módulo 
 
 Com o Docker instalado, na pasta raiz, execute:
 
@@ -34,14 +34,13 @@ Root@1234Secure
 
 Depois execute os comandos SQL:
 sql
-USE appdb;
-
-INSERT INTO usuarios (username, password, role, ativo)
+USE appdb; 
+INSERT INTO pessoa (nome, password, role, ativo)
 VALUES (
-    'admin',
-    '$2a$10$6zjF7Vh8uG3J2ExkEo5EIOkJ6.U9D5X4CqvYwP.7J6QOeI3cg7nGm', 
-    'ROLE_ADMIN',
-    true
+    'admin',
+    '$2a$10$6zjF7Vh8uG3J2ExkEo5EIOkJ6.U9D5X4CqvYwP.7J6QOeI3cg7nGm', 
+    'ROLE_ADMIN',
+    true
 );
 A senha desse hash é: admin123
 
@@ -61,7 +60,6 @@ json
 Retorno esperado:
 
 json
-Copiar código
 {
   "token": "xxxxxxxx.yyyyyyyyy.zzzzzzzzz"
 }
@@ -85,16 +83,10 @@ json
 🧪 GET /auth/test
 Endpoint protegido apenas para verificar se o JWT está funcionando.
 
-```
-
-### Headers:
-
-```
-Authorization: Bearer SEU_TOKEN_AQUI
 
 🗄️ Banco de Dados – Estrutura da Tabela
 Tabela usuarios:
-
+```
 Campo	Tipo	Descrição
 id	bigint	PK autoincrement
 username	string	único
@@ -104,12 +96,10 @@ ativo	boolean	indica se o usuário está ativo
 
 ```
 
-### 📝 Observações importantes
+# Observações importantes
 
 Não há endpoint de registro; usuários devem ser criados diretamente no banco.
 
 Logs do módulo são enviados automaticamente para o Graylog (modulo2-graylog).
-
-A variável JWT_SECRET deve estar definida no docker-compose.yml unificado.
 
 Serviço integrado com o MySQL central (appdb) usado pelos módulos 1 e 2.
